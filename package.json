@@ -1,0 +1,17 @@
+{
+  "name": "lan-chat-app",
+  "version": "1.0.0",
+  "description": "A real-time local network chat application using Socket.io and Node.js",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --env-file=.env server.js",
+    "dev": "node --env-file=.env server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "selfsigned": "^2.4.1",
+    "socket.io": "^4.7.5"
+  },
+  "author": "Antigravity",
+  "license": "MIT"
+}

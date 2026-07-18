@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AetherChat - 실시간 로컬 네트워크 채팅</title>
+  <meta name="description" content="동일한 네트워크망의 기기들과 실시간으로 연결하여 고도로 세련된 Glassmorphism 테마에서 안전하고 빠르게 채팅을 나누세요.">
+  
+  <!-- Google Fonts: Outfit & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons (for premium look) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-background">
+    <div class="blob blob-purple"></div>
+    <div class="blob blob-blue"></div>
+  </div>
+
+  <!-- 닉네임 설정 모달 (입장 전) -->
+  <div id="login-modal" class="modal-overlay">
+    <div class="glass-card login-card animate-fade-in">
+      <div class="brand-header">
+        <div class="logo-icon">
+          <i class="fa-solid fa-paper-plane"></i>
+        </div>
+        <h1 class="brand-title">AetherChat</h1>
+        <p class="brand-subtitle">실시간 로컬 네트워크 채팅 서비스</p>
+      </div>
+      
+      <form id="login-form" class="login-form">
+        <div class="input-group">
+          <label for="nickname-input">대화명 설정</label>
+          <div class="input-wrapper">
+            <i class="fa-regular fa-user input-icon"></i>
+            <input type="text" id="nickname-input" placeholder="사용할 닉네임을 입력하세요..." required autocomplete="off" maxlength="15">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">
+          <span>채팅방 입장하기</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 메인 채팅 레이아웃 (입장 후 보임) -->
+  <div id="chat-container" class="chat-container glass-card hidden">
+    <!-- 좌측 사이드바: 접속자 목록 (PC에서 보임, 모바일은 토글 가능) -->
+    <aside class="chat-sidebar" id="chat-sidebar">
+      <div class="sidebar-header">
+        <h2><i class="fa-solid fa-users"></i> 접속자 (<span id="user-count">0</span>)</h2>
+        <button id="close-sidebar-btn" class="btn-icon mobile-only" aria-label="메뉴 닫기">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="user-list-wrapper">
+        <ul id="user-list" class="user-list">
+          <!-- 접속 유저들이 동적으로 로드됨 -->
+        </ul>
+      </div>
+      <div class="sidebar-footer">
+        <div class="my-profile">
+          <div class="avatar-small">
+            <i class="fa-solid fa-circle-user"></i>
+          </div>
+          <div class="profile-info">
+            <span class="profile-label">내 정보</span>
+            <span id="my-nickname" class="profile-name">-</span>
+          </div>
+          <!-- 로그아웃 / 닉네임 변경 버튼 -->
+          <button type="button" id="logout-btn" class="btn-logout" title="대화명 변경">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 우측 메인 영역: 채팅창 -->
+    <main class="chat-main">
+      <header class="chat-header">
+        <div class="header-left">
+          <button id="toggle-sidebar-btn" class="btn-icon mobile-only" aria-label="접속자 목록">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="chat-room-info">
+            <h2>로비 채팅방</h2>
+            <p class="status-indicator"><span class="pulse-dot"></span>실시간 동기화 활성화됨</p>
+          </div>
+        </div>
+        <div class="header-right">
+          <div class="network-badge">
+            <i class="fa-solid fa-wifi"></i>
+            <span>LAN Chat</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- 메시지 영역 -->
+      <section class="chat-messages" id="chat-messages">
+        <!-- 메시지 노드들이 동적으로 추가됨 -->
+        <div class="welcome-message animate-fade-in">
+          <div class="welcome-icon">
+            <i class="fa-regular fa-comments"></i>
+          </div>
+          <h3>AetherChat에 오신 것을 환영합니다!</h3>
+          <p>같은 네트워크 상의 컴퓨터들이 브라우저를 통해 실시간으로 연결됩니다.</p>
+        </div>
+      </section>
+
+      <!-- 입력 중 표시 영역 -->
+      <div id="typing-indicator" class="typing-indicator-bar hidden">
+        <span class="pulse-dot"></span>
+        <span id="typing-text" class="typing-text">누군가 입력 중입니다...</span>
+      </div>
+
+      <!-- 이모지 / GIF 선택 패널 -->
+      <div id="picker-panel" class="picker-panel glass-card hidden">
+        <div class="picker-tabs">
+          <button type="button" id="tab-emoji-btn" class="picker-tab active">이모지</button>
+          <button type="button" id="tab-gif-btn" class="picker-tab">GIF 검색</button>
+        </div>
+        
+        <!-- 이모지 그리드 뷰 -->
+        <div id="emoji-tab-content" class="picker-content">
+          <div class="emoji-grid">
+            <span>😀</span><span>😃</span><span>😄</span><span>😁</span><span>😆</span>
+            <span>😅</span><span>😂</span><span>🤣</span><span>😊</span><span>😇</span>
+            <span>🙂</span><span>🙃</span><span>😉</span><span>😌</span><span>😍</span>
+            <span>🥰</span><span>😘</span><span>😗</span><span>😙</span><span>😚</span>
+            <span>😋</span><span>😛</span><span>😝</span><span>😜</span><span>🤪</span>
+            <span>🤨</span><span>🧐</span><span>🤓</span><span>😎</span><span>🤩</span>
+            <span>🥳</span><span>😏</span><span>😒</span><span>😞</span><span>😔</span>
+            <span>😟</span><span>😕</span><span>🙁</span><span>☹️</span><span>😣</span>
+            <span>😖</span><span>😫</span><span>😩</span><span>🥺</span><span>😢</span>
+            <span>😭</span><span>😤</span><span>😠</span><span>😡</span><span>🤬</span>
+            <span>🤯</span><span>😳</span><span>🥵</span><span>🥶</span><span>😱</span>
+            <span>😨</span><span>😰</span><span>😥</span><span>😓</span><span>🤗</span>
+            <span>🤔</span><span>🤭</span><span>🤫</span><span>🤥</span><span>😶</span>
+            <span>😐</span><span>😑</span><span>😬</span><span>🙄</span><span>😯</span>
+            <span>😦</span><span>😧</span><span>😮</span><span>😲</span><span>🥱</span>
+            <span>😴</span><span>🤤</span><span>😪</span><span>😵</span><span>🤐</span>
+            <span>🥴</span><span>🤢</span><span>🤮</span><span>🤧</span><span>😷</span>
+            <span>🤒</span><span>🤕</span><span>🤑</span><span>🤠</span><span>😈</span>
+            <span>👿</span><span>👹</span><span>👺</span><span>🤡</span><span>💩</span>
+            <span>👻</span><span>💀</span><span>☠️</span><span>👽</span><span>👾</span>
+            <span>🤖</span><span>🎃</span><span>😺</span><span>😸</span><span>😻</span>
+            <span>👍</span><span>👎</span><span>👌</span><span>✌️</span><span>🤞</span>
+            <span>🙌</span><span>👏</span><span>🙏</span><span>🤝</span><span>🔥</span>
+            <span>🎉</span><span>❤️</span><span>✨</span><span>🌟</span><span>💯</span>
+          </div>
+        </div>
+
+        <!-- GIF 검색 뷰 -->
+        <div id="gif-tab-content" class="picker-content hidden">
+          <div class="gif-search-bar">
+            <input type="text" id="gif-search-input" placeholder="Klipy GIF 검색...">
+            <button type="button" id="gif-search-btn" class="btn-gif-search"><i class="fa-solid fa-magnifying-glass"></i></button>
+          </div>
+          <div id="gif-results" class="gif-results">
+            <p class="gif-placeholder">검색어를 입력하고 검색해 보세요!</p>
+          </div>
+          <div class="picker-footer-link">
+            <span>더 많은 움짤 찾기:</span>
+            <a href="https://klipy.com" target="_blank" rel="noopener noreferrer">Klipy 바로가기 <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 입력 영역 -->
+      <footer class="chat-footer">
+        <form id="chat-form" class="chat-form">
+          <!-- 이미지 파일 선택을 위한 숨김 인풋 -->
+          <input type="file" id="image-input" accept="image/*" style="display: none;">
+          
+          <!-- 이미지 업로드 미리보기 박스 -->
+          <div id="preview-area" class="preview-area hidden">
+            <div class="preview-wrapper">
+              <img id="preview-img" src="" alt="업로드 미리보기">
+              <button type="button" id="cancel-preview-btn" class="btn-cancel-preview" aria-label="첨부 취소">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="input-bar-wrapper">
+            <button type="button" id="clip-btn" class="btn-icon btn-clip" aria-label="이미지 첨부">
+              <i class="fa-solid fa-paperclip"></i>
+            </button>
+            <textarea id="message-input" placeholder="메시지를 입력하세요... (Enter 전송 / Shift+Enter 줄바꿈)" rows="1" autocomplete="off"></textarea>
+            <button type="button" id="emoji-picker-btn" class="btn-icon btn-emoji" aria-label="이모지 선택">
+              <i class="fa-regular fa-face-smile"></i>
+            </button>
+            <button type="submit" class="btn btn-send" aria-label="메시지 전송">
+              <i class="fa-solid fa-paper-plane"></i>
+            </button>
+          </div>
+        </form>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Socket.io 클라이언트 라이브러리 (서버에서 자동으로 서빙됨) -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="client.js?v=2.6"></script>
+</body>
+</html>
